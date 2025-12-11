@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CVE Scanner</title>
+
+    <!-- Office JavaScript API -->
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js" type="text/javascript"></script>
+
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #323130;
+            background-color: #faf9f8;
+        }
+
+        .container {
+            padding: 16px;
+            max-width: 100%;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #edebe9;
+        }
+
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .header h1 {
+            font-size: 20px;
+            font-weight: 600;
+            color: #323130;
+        }
+
+        /* Scan Button */
+        .scan-section {
+            margin-bottom: 20px;
+        }
+
+        .scan-button {
+            width: 100%;
+            padding: 12px 20px;
+            font-size: 14px;
+            font-weight: 600;
+            color: white;
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .scan-button:hover {
+            background: linear-gradient(135deg, #106ebe 0%, #005a9e 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 120, 212, 0.3);
+        }
+
+        .scan-button:active {
+            transform: translateY(0);
+        }
+
+        .scan-button:disabled {
+            background: #c8c6c4;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Status Message */
+        .status-message {
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+
+        .status-message.info {
+            background-color: #deecf9;
+            color: #0078d4;
+            border-left: 4px solid #0078d4;
+        }
+
+        .status-message.error {
+            background-color: #fde7e9;
+            color: #a4262c;
+            border-left: 4px solid #a4262c;
+        }
+
+        .status-message.success {
+            background-color: #dff6dd;
+            color: #107c10;
+            border-left: 4px solid #107c10;
+        }
+
+        /* Loading Indicator */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            gap: 16px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #edebe9;
+            border-top-color: #0078d4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading span {
+            color: #605e5c;
+            font-size: 14px;
+        }
+
+        /* Results Section */
+        .results-section {
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .results-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #323130;
+        }
+
+        .cve-count {
+            background-color: #0078d4;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        /* CVE List */
+        .cve-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* CVE Card */
+        .cve-card {
+            background: white;
+            border: 1px solid #edebe9;
+            border-radius: 8px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .cve-card:hover {
+            border-color: #0078d4;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .cve-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .cve-id {
+            font-weight: 600;
+            color: #0078d4;
+            font-size: 14px;
+        }
+
+        .severity-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .severity-critical {
+            background-color: #a4262c;
+            color: white;
+        }
+
+        .severity-high {
+            background-color: #d83b01;
+            color: white;
+        }
+
+        .severity-medium {
+            background-color: #ffaa44;
+            color: #323130;
+        }
+
+        .severity-low {
+            background-color: #107c10;
+            color: white;
+        }
+
+        .severity-none {
+            background-color: #edebe9;
+            color: #605e5c;
+        }
+
+        .cve-description {
+            font-size: 13px;
+            color: #605e5c;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 12px;
+        }
+
+        .cve-meta {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+            color: #a19f9d;
+        }
+
+        .cve-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .cve-card-loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .cve-card-loading .spinner {
+            width: 24px;
+            height: 24px;
+            border-width: 2px;
+        }
+
+        /* No Results */
+        .no-results {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            text-align: center;
+            color: #107c10;
+        }
+
+        .no-results svg {
+            margin-bottom: 16px;
+            opacity: 0.8;
+        }
+
+        .no-results p {
+            font-size: 14px;
+            color: #605e5c;
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            animation: fadeIn 0.2s ease;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 95%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid #edebe9;
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+            color: white;
+        }
+
+        .modal-header h2 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            line-height: 1;
+            opacity: 0.8;
+            transition: opacity 0.2s;
+        }
+
+        .close-button:hover {
+            opacity: 1;
+        }
+
+        .modal-body {
+            padding: 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        /* Modal Detail Sections */
+        .detail-section {
+            margin-bottom: 20px;
+        }
+
+        .detail-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #605e5c;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 14px;
+            color: #323130;
+        }
+
+        .score-display {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .score-circle {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .score-circle.critical {
+            background: linear-gradient(135deg, #a4262c, #8b1e23);
+        }
+
+        .score-circle.high {
+            background: linear-gradient(135deg, #d83b01, #b33000);
+        }
+
+        .score-circle.medium {
+            background: linear-gradient(135deg, #ffaa44, #ff9500);
+        }
+
+        .score-circle.low {
+            background: linear-gradient(135deg, #107c10, #0b5a0b);
+        }
+
+        .score-circle.none {
+            background: #edebe9;
+            color: #605e5c;
+        }
+
+        .score-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .score-severity {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .score-version {
+            font-size: 12px;
+            color: #a19f9d;
+        }
+
+        /* Reference Links */
+        .reference-list {
+            list-style: none;
+        }
+
+        .reference-list li {
+            margin-bottom: 8px;
+        }
+
+        .reference-list a {
+            color: #0078d4;
+            text-decoration: none;
+            font-size: 13px;
+            word-break: break-all;
+        }
+
+        .reference-list a:hover {
+            text-decoration: underline;
+        }
+
+        /* Utility Classes */
+        .hidden {
+            display: none !important;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #c8c8c8;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-icon">
+                <svg viewBox="0 0 24 24" width="24" height="24">
+                    <path fill="currentColor" d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>
+                </svg>
+            </div>
+            <h1>CVE Scanner</h1>
+        </header>
+
+        <!-- Scan Button -->
+        <div class="scan-section">
+            <button id="scanButton" class="scan-button">
+                <svg viewBox="0 0 24 24" width="20" height="20">
+                    <path fill="currentColor" d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+                </svg>
+                E-Mail nach CVEs scannen
+            </button>
+        </div>
+
+        <!-- Status Message -->
+        <div id="statusMessage" class="status-message hidden"></div>
+
+        <!-- Loading Indicator -->
+        <div id="loadingIndicator" class="loading hidden">
+            <div class="spinner"></div>
+            <span>Scanne E-Mail...</span>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="results-section hidden">
+            <div class="results-header">
+                <h2>Gefundene CVEs</h2>
+                <span id="cveCount" class="cve-count">0</span>
+            </div>
+            <div id="cveList" class="cve-list"></div>
+        </div>
+
+        <!-- No Results Message -->
+        <div id="noResults" class="no-results hidden">
+            <svg viewBox="0 0 24 24" width="48" height="48">
+                <path fill="currentColor" d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+            </svg>
+            <p>Keine CVE-Nummern in dieser E-Mail gefunden.</p>
+        </div>
+
+        <!-- CVE Detail Modal -->
+        <div id="cveModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalCveId">CVE-XXXX-XXXXX</h2>
+                    <button id="closeModal" class="close-button">&times;</button>
+                </div>
+                <div id="modalBody" class="modal-body">
+                    <!-- Dynamic content -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /*
+         * CVE Scanner for Outlook
+         * Scans emails for CVE numbers and fetches vulnerability information from NVD
+         */
+
+        // Global state
+        let cveCache = new Map();
+
+        // Initialize Office Add-in
+        Office.onReady((info) => {
+            if (info.host === Office.HostType.Outlook) {
+                initializeAddin();
+            }
+        });
+
+        /**
+         * Initialize the add-in UI and event handlers
+         */
+        function initializeAddin() {
+            // Set up event listeners
+            document.getElementById('scanButton').addEventListener('click', scanEmail);
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+
+            // Close modal when clicking outside
+            document.getElementById('cveModal').addEventListener('click', (e) => {
+                if (e.target.id === 'cveModal') {
+                    closeModal();
+                }
+            });
+
+            // Auto-scan on load if email is available
+            setTimeout(scanEmail, 500);
+        }
+
+        /**
+         * Scan the current email for CVE numbers
+         */
+        async function scanEmail() {
+            const scanButton = document.getElementById('scanButton');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultsSection = document.getElementById('resultsSection');
+            const noResults = document.getElementById('noResults');
+            const statusMessage = document.getElementById('statusMessage');
+
+            // Reset UI
+            scanButton.disabled = true;
+            hideElement(resultsSection);
+            hideElement(noResults);
+            hideElement(statusMessage);
+            showElement(loadingIndicator);
+
+            try {
+                // Get the email body
+                const emailBody = await getEmailBody();
+
+                if (!emailBody) {
+                    showStatus('Keine E-Mail ausgewählt oder E-Mail-Inhalt nicht verfügbar.', 'error');
+                    hideElement(loadingIndicator);
+                    scanButton.disabled = false;
+                    return;
+                }
+
+                // Extract CVE numbers from the email
+                const cveNumbers = extractCVEs(emailBody);
+
+                hideElement(loadingIndicator);
+
+                if (cveNumbers.length === 0) {
+                    showElement(noResults);
+                } else {
+                    // Display results
+                    await displayCVEResults(cveNumbers);
+                }
+            } catch (error) {
+                console.error('Error scanning email:', error);
+                hideElement(loadingIndicator);
+                showStatus('Fehler beim Scannen der E-Mail: ' + error.message, 'error');
+            } finally {
+                scanButton.disabled = false;
+            }
+        }
+
+        /**
+         * Get the body of the current email
+         */
+        function getEmailBody() {
+            return new Promise((resolve, reject) => {
+                try {
+                    const item = Office.context.mailbox.item;
+
+                    if (!item) {
+                        resolve(null);
+                        return;
+                    }
+
+                    // Try to get the body as text
+                    item.body.getAsync(Office.CoercionType.Text, (result) => {
+                        if (result.status === Office.AsyncResultStatus.Succeeded) {
+                            // Also include subject in the scan
+                            const subject = item.subject || '';
+                            resolve(subject + '\n' + result.value);
+                        } else {
+                            reject(new Error(result.error.message));
+                        }
+                    });
+                } catch (error) {
+                    reject(error);
+                }
+            });
+        }
+
+        /**
+         * Extract CVE numbers from text
+         */
+        function extractCVEs(text) {
+            // CVE pattern: CVE-YYYY-NNNNN (4+ digits for the sequence number)
+            const cvePattern = /CVE-\d{4}-\d{4,}/gi;
+            const matches = text.match(cvePattern) || [];
+
+            // Remove duplicates and normalize to uppercase
+            const uniqueCVEs = [...new Set(matches.map(cve => cve.toUpperCase()))];
+
+            return uniqueCVEs;
+        }
+
+        /**
+         * Display CVE results
+         */
+        async function displayCVEResults(cveNumbers) {
+            const resultsSection = document.getElementById('resultsSection');
+            const cveList = document.getElementById('cveList');
+            const cveCount = document.getElementById('cveCount');
+
+            // Clear previous results
+            cveList.innerHTML = '';
+            cveCount.textContent = cveNumbers.length;
+
+            showElement(resultsSection);
+
+            // Create cards for each CVE
+            for (const cveId of cveNumbers) {
+                const card = createCVECard(cveId);
+                cveList.appendChild(card);
+
+                // Fetch CVE data asynchronously
+                fetchCVEData(cveId).then(data => {
+                    updateCVECard(cveId, data);
+                }).catch(error => {
+                    updateCVECard(cveId, null, error);
+                });
+            }
+        }
+
+        /**
+         * Create a CVE card element
+         */
+        function createCVECard(cveId) {
+            const card = document.createElement('div');
+            card.className = 'cve-card';
+            card.id = `card-${cveId}`;
+            card.onclick = () => showCVEDetails(cveId);
+
+            card.innerHTML = `
+                <div class="cve-card-loading">
+                    <div class="spinner"></div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        /**
+         * Update a CVE card with fetched data
+         */
+        function updateCVECard(cveId, data, error = null) {
+            const card = document.getElementById(`card-${cveId}`);
+            if (!card) return;
+
+            if (error || !data) {
+                card.innerHTML = `
+                    <div class="cve-card-header">
+                        <span class="cve-id">${cveId}</span>
+                        <span class="severity-badge severity-none">Unbekannt</span>
+                    </div>
+                    <p class="cve-description">Informationen konnten nicht abgerufen werden.</p>
+                `;
+                return;
+            }
+
+            const severity = getSeverityFromScore(data.cvssScore);
+            const description = data.description || 'Keine Beschreibung verfügbar.';
+            const truncatedDesc = description.length > 150
+                ? description.substring(0, 150) + '...'
+                : description;
+
+            card.innerHTML = `
+                <div class="cve-card-header">
+                    <span class="cve-id">${cveId}</span>
+                    <span class="severity-badge severity-${severity.class}">${severity.label}</span>
+                </div>
+                <p class="cve-description">${escapeHtml(truncatedDesc)}</p>
+                <div class="cve-meta">
+                    <div class="cve-meta-item">
+                        <span>CVSS: ${data.cvssScore !== null ? data.cvssScore : 'N/A'}</span>
+                    </div>
+                    <div class="cve-meta-item">
+                        <span>${data.published || 'Datum unbekannt'}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Fetch CVE data from NVD API
+         */
+        async function fetchCVEData(cveId) {
+            // Check cache first
+            if (cveCache.has(cveId)) {
+                return cveCache.get(cveId);
+            }
+
+            const apiUrl = `https://services.nvd.nist.gov/rest/json/cves/2.0?cveId=${cveId}`;
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'GET',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const jsonData = await response.json();
+
+                if (!jsonData.vulnerabilities || jsonData.vulnerabilities.length === 0) {
+                    throw new Error('CVE not found');
+                }
+
+                const cveData = parseCVEData(jsonData.vulnerabilities[0].cve);
+
+                // Cache the result
+                cveCache.set(cveId, cveData);
+
+                return cveData;
+            } catch (error) {
+                console.error(`Error fetching CVE data for ${cveId}:`, error);
+                throw error;
+            }
+        }
+
+        /**
+         * Parse CVE data from NVD API response
+         */
+        function parseCVEData(cve) {
+            // Get description (prefer German, fallback to English)
+            let description = '';
+            if (cve.descriptions) {
+                const deDesc = cve.descriptions.find(d => d.lang === 'de');
+                const enDesc = cve.descriptions.find(d => d.lang === 'en');
+                description = deDesc ? deDesc.value : (enDesc ? enDesc.value : '');
+            }
+
+            // Get CVSS score (prefer v3.1, fallback to v3.0, then v2)
+            let cvssScore = null;
+            let cvssVersion = '';
+            let cvssVector = '';
+
+            if (cve.metrics) {
+                if (cve.metrics.cvssMetricV31 && cve.metrics.cvssMetricV31.length > 0) {
+                    const cvss = cve.metrics.cvssMetricV31[0].cvssData;
+                    cvssScore = cvss.baseScore;
+                    cvssVersion = 'CVSS 3.1';
+                    cvssVector = cvss.vectorString;
+                } else if (cve.metrics.cvssMetricV30 && cve.metrics.cvssMetricV30.length > 0) {
+                    const cvss = cve.metrics.cvssMetricV30[0].cvssData;
+                    cvssScore = cvss.baseScore;
+                    cvssVersion = 'CVSS 3.0';
+                    cvssVector = cvss.vectorString;
+                } else if (cve.metrics.cvssMetricV2 && cve.metrics.cvssMetricV2.length > 0) {
+                    const cvss = cve.metrics.cvssMetricV2[0].cvssData;
+                    cvssScore = cvss.baseScore;
+                    cvssVersion = 'CVSS 2.0';
+                    cvssVector = cvss.vectorString;
+                }
+            }
+
+            // Get references
+            const references = cve.references ? cve.references.map(ref => ({
+                url: ref.url,
+                source: ref.source,
+                tags: ref.tags || []
+            })) : [];
+
+            // Get published date
+            let published = '';
+            if (cve.published) {
+                const date = new Date(cve.published);
+                published = date.toLocaleDateString('de-DE', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            }
+
+            // Get last modified date
+            let lastModified = '';
+            if (cve.lastModified) {
+                const date = new Date(cve.lastModified);
+                lastModified = date.toLocaleDateString('de-DE', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            }
+
+            // Get CWE (weakness) information
+            const weaknesses = [];
+            if (cve.weaknesses) {
+                cve.weaknesses.forEach(weakness => {
+                    if (weakness.description) {
+                        weakness.description.forEach(desc => {
+                            if (desc.value && desc.value !== 'NVD-CWE-noinfo') {
+                                weaknesses.push(desc.value);
+                            }
+                        });
+                    }
+                });
+            }
+
+            return {
+                id: cve.id,
+                description,
+                cvssScore,
+                cvssVersion,
+                cvssVector,
+                references,
+                published,
+                lastModified,
+                weaknesses
+            };
+        }
+
+        /**
+         * Get severity information from CVSS score
+         */
+        function getSeverityFromScore(score) {
+            if (score === null || score === undefined) {
+                return { label: 'Unbekannt', class: 'none' };
+            }
+
+            if (score >= 9.0) {
+                return { label: 'Kritisch', class: 'critical' };
+            } else if (score >= 7.0) {
+                return { label: 'Hoch', class: 'high' };
+            } else if (score >= 4.0) {
+                return { label: 'Mittel', class: 'medium' };
+            } else if (score > 0) {
+                return { label: 'Niedrig', class: 'low' };
+            } else {
+                return { label: 'Keine', class: 'none' };
+            }
+        }
+
+        /**
+         * Show CVE details in modal
+         */
+        async function showCVEDetails(cveId) {
+            const modal = document.getElementById('cveModal');
+            const modalCveId = document.getElementById('modalCveId');
+            const modalBody = document.getElementById('modalBody');
+
+            modalCveId.textContent = cveId;
+            modalBody.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+
+            showElement(modal);
+
+            try {
+                const data = await fetchCVEData(cveId);
+                displayCVEDetailsInModal(data);
+            } catch (error) {
+                modalBody.innerHTML = `
+                    <div class="detail-section">
+                        <p>Fehler beim Laden der CVE-Details: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        /**
+         * Display CVE details in the modal
+         */
+        function displayCVEDetailsInModal(data) {
+            const modalBody = document.getElementById('modalBody');
+            const severity = getSeverityFromScore(data.cvssScore);
+
+            let html = '';
+
+            // CVSS Score Section
+            html += `
+                <div class="detail-section">
+                    <div class="detail-label">CVSS Score</div>
+                    <div class="score-display">
+                        <div class="score-circle ${severity.class}">
+                            ${data.cvssScore !== null ? data.cvssScore : 'N/A'}
+                        </div>
+                        <div class="score-info">
+                            <span class="score-severity">${severity.label}</span>
+                            <span class="score-version">${data.cvssVersion || 'Nicht verfügbar'}</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            // Description Section
+            html += `
+                <div class="detail-section">
+                    <div class="detail-label">Beschreibung</div>
+                    <div class="detail-value">${escapeHtml(data.description) || 'Keine Beschreibung verfügbar.'}</div>
+                </div>
+            `;
+
+            // Dates Section
+            html += `
+                <div class="detail-section">
+                    <div class="detail-label">Veröffentlicht</div>
+                    <div class="detail-value">${data.published || 'Unbekannt'}</div>
+                </div>
+            `;
+
+            if (data.lastModified) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-label">Zuletzt geändert</div>
+                        <div class="detail-value">${data.lastModified}</div>
+                    </div>
+                `;
+            }
+
+            // CVSS Vector
+            if (data.cvssVector) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-label">CVSS Vektor</div>
+                        <div class="detail-value" style="font-family: monospace; font-size: 12px; word-break: break-all;">
+                            ${escapeHtml(data.cvssVector)}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Weaknesses (CWE)
+            if (data.weaknesses && data.weaknesses.length > 0) {
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-label">Schwachstellentyp (CWE)</div>
+                        <div class="detail-value">${data.weaknesses.map(w => escapeHtml(w)).join(', ')}</div>
+                    </div>
+                `;
+            }
+
+            // References
+            if (data.references && data.references.length > 0) {
+                const limitedRefs = data.references.slice(0, 5);
+                html += `
+                    <div class="detail-section">
+                        <div class="detail-label">Referenzen</div>
+                        <ul class="reference-list">
+                            ${limitedRefs.map(ref => `
+                                <li>
+                                    <a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer">
+                                        ${escapeHtml(getDomainFromUrl(ref.url))}
+                                    </a>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                `;
+            }
+
+            // NVD Link
+            html += `
+                <div class="detail-section">
+                    <div class="detail-label">Weitere Informationen</div>
+                    <ul class="reference-list">
+                        <li>
+                            <a href="https://nvd.nist.gov/vuln/detail/${data.id}" target="_blank" rel="noopener noreferrer">
+                                NVD Datenbank öffnen
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            `;
+
+            modalBody.innerHTML = html;
+        }
+
+        /**
+         * Get domain from URL safely
+         */
+        function getDomainFromUrl(url) {
+            try {
+                return new URL(url).hostname;
+            } catch {
+                return url;
+            }
+        }
+
+        /**
+         * Close the modal
+         */
+        function closeModal() {
+            hideElement(document.getElementById('cveModal'));
+        }
+
+        /**
+         * Show status message
+         */
+        function showStatus(message, type = 'info') {
+            const statusMessage = document.getElementById('statusMessage');
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            showElement(statusMessage);
+        }
+
+        /**
+         * Helper: Show element
+         */
+        function showElement(element) {
+            element.classList.remove('hidden');
+        }
+
+        /**
+         * Helper: Hide element
+         */
+        function hideElement(element) {
+            element.classList.add('hidden');
+        }
+
+        /**
+         * Helper: Escape HTML to prevent XSS
+         */
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
